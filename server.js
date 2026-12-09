@@ -1380,7 +1380,7 @@ function updatePlayerCannons(now = Date.now()) {
     }
     if (!best) continue;
     const target = best.target, origin = {x:cannon.x,y:cannon.y+0.55,z:cannon.z};
-    const dealt = applyIncomingDamage(target,1,true).totalDamage;
+    const dealt = applyIncomingDamage(target,1,true,true).totalDamage;
     if (dealt > 0) addUltimateCharge(owner,dealt);
     io.to(target.id).emit("damageTaken",{damage:Math.round(dealt),zone:"body",source:"cannon"});
     io.to(owner.id).emit("damageDealt",{damage:Math.round(dealt),targetId:target.id,targetName:target.name,zone:"body"});
@@ -1674,7 +1674,7 @@ function explodeRocket(projectile, position, now = Date.now()) {
     const distance = Math.hypot(dx, dy, dz);
     if (distance > radius) continue;
     const damage = Math.round((maxDamage - (maxDamage - minDamage) * clamp(distance / radius, 0, 1)) * (projectile.owner?.isBot ? 0.5 : 1));
-    const split = applyIncomingDamage(target, damage);
+    const split = applyIncomingDamage(target, damage, false, true);
     if (!isOwner) addUltimateCharge(projectile.owner, damage);
     io.to(projectile.ownerId).emit("damageDealt", { targetId: target.id, damage, shieldDamage: split.shieldDamage, healthDamage: split.healthDamage, zone: "body", x: target.x, y: target.y + targetHeight * 0.5, z: target.z });
     io.to(target.id).emit("damageTaken", { damage, zone: "body" });
@@ -1713,7 +1713,7 @@ function explodeGrenade(projectile, position, now = Date.now()) {
     if (distance > radius) continue;
     const damage = Math.round((20 + 90 * (1 - distance / radius)) * (projectile.owner?.isBot ? 0.5 : 1));
     if (damage <= 0) continue;
-    const damageSplit = applyIncomingDamage(target, damage);
+    const damageSplit = applyIncomingDamage(target, damage, false, true);
     if (projectile.owner && projectile.owner.id !== target.id) addUltimateCharge(projectile.owner, damage);
 
     io.to(projectile.ownerId).emit("damageDealt", {
@@ -2087,7 +2087,7 @@ function updateGrenadeProjectiles(dt, now = Date.now()) {
         : cartWallDistance === null ? mapWallDistance : Math.min(mapWallDistance, cartWallDistance);
       if (hitTarget && (wallDistance === null || wallDistance > hitInfo.t)) {
         const damage = 5 * (owner.isBot ? 0.5 : 1);
-        const split = applyIncomingDamage(hitTarget, damage, true);
+        const split = applyIncomingDamage(hitTarget, damage, true, true);
         addUltimateCharge(owner, split.totalDamage);
         io.to(owner.id).emit("damageDealt", { targetId: hitTarget.id, damage: Math.round(split.totalDamage), shieldDamage: Math.round(split.shieldDamage), healthDamage: Math.round(split.healthDamage), zone: hitInfo.zone || "body", x: next.x, y: next.y, z: next.z });
         io.to(hitTarget.id).emit("damageTaken", { damage: Math.round(split.totalDamage), zone: hitInfo.zone || "body" });
@@ -2154,7 +2154,7 @@ function updateGrenadeProjectiles(dt, now = Date.now()) {
         projectile.hitPlayers.add(target.id);
         if (target.invulnerableUntil <= now) {
           const damage = 999;
-          const split = applyIncomingDamage(target, damage);
+          const split = applyIncomingDamage(target, damage, false, true);
           io.to(projectile.ownerId).emit("damageDealt", {
             targetId: target.id, damage, shieldDamage: split.shieldDamage, healthDamage: split.healthDamage,
             zone: "body", x: target.x, y: target.y + 0.85, z: target.z
@@ -3183,7 +3183,7 @@ function resolveSkyfallImpact(attacker, now = Date.now()) {
     if (Math.hypot(target.x - x, target.z - z) > SKYFALL_IMPACT_RADIUS) continue;
 
     const damage = 100;
-    const damageSplit = applyIncomingDamage(target, damage);
+    const damageSplit = applyIncomingDamage(target, damage, false, true);
 
     io.to(attacker.id).emit("damageDealt", {
       targetId: target.id, damage, shieldDamage: damageSplit.shieldDamage, healthDamage: damageSplit.healthDamage, zone: "body",
@@ -3225,7 +3225,7 @@ function applySwordLandingShockwave(player, now = Date.now()) {
     const cartWall = player.mode === PAYLOAD_MODE ? rayHitsPayloadCart({ x: player.x, y: player.y + 0.25, z: player.z }, direction, distance, player) : null;
     const blocker = wall === null ? cartWall : cartWall === null ? wall : Math.min(wall, cartWall);
     if (blocker !== null && blocker < distance - 0.35) continue;
-    const split = applyIncomingDamage(target, 50);
+    const split = applyIncomingDamage(target, 50, false, true);
     addUltimateCharge(player, 50);
     io.to(player.id).emit("damageDealt", { targetId: target.id, damage: Math.round(split.totalDamage), shieldDamage: Math.round(split.shieldDamage), healthDamage: Math.round(split.healthDamage), zone: "body", x: target.x, y: target.y+1, z: target.z });
     io.to(target.id).emit("damageTaken", { damage: Math.round(split.totalDamage), zone: "body" });
@@ -3971,7 +3971,7 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
     // 既存仕様どおり壁は貫通し、射程は150m。
     if (best) {
       const damage = 60 * (shooter.isBot ? 0.5 : 1);
-      const split = applyIncomingDamage(best.target, damage, true);
+      const split = applyIncomingDamage(best.target, damage, true, true);
       addUltimateCharge(shooter, damage);
       const hitX = origin.x + dir.x * best.t;
       const hitY = origin.y + dir.y * best.t;
@@ -4113,7 +4113,7 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
     }
     if (best) {
       const damage = weapon.damage * (shooter.isBot ? 0.5 : 1);
-      const split = applyIncomingDamage(best.target, damage);
+      const split = applyIncomingDamage(best.target, damage, false, true);
       addUltimateCharge(shooter, damage);
       damageByTarget.set(best.target.id, {id: best.target.id, target: best.target, damage, shieldDamage: split.shieldDamage, healthDamage: split.healthDamage, zone: "body"});
       hitResults.push({target: best.target, damage, zone: "body", x: best.target.x, y: best.target.y + 1, z: best.target.z});
@@ -4230,7 +4230,7 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
         const baseShotDamage = (5 + 135 * bowCharge) * (currentShooter.isBot ? 0.5 : 1);
         const bowSpeedDamageMultiplier = clamp(bowArrowSpeed / 18.72, 0.2, 1);
         const damage = baseShotDamage * bowSpeedDamageMultiplier * impact.multiplier * distanceMultiplier;
-        const split = applyIncomingDamage(currentTarget, damage, true);
+        const split = applyIncomingDamage(currentTarget, damage, true, true);
         addUltimateCharge(currentShooter, damage);
         io.to(currentShooter.id).emit("damageDealt", {
           targetId: currentTarget.id, damage: Math.round(split.totalDamage),
@@ -4266,7 +4266,7 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
       ? clamp(Math.max(1.5, 18.72 * Math.pow(bowCharge, 3)) / 18.72, 0.2, 1)
       : 1;
     const damage = baseShotDamage * bowSpeedDamageMultiplier * bestHit.multiplier * distanceMultiplier;
-    const split = applyIncomingDamage(bestHit.target, damage, true);
+    const split = applyIncomingDamage(bestHit.target, damage, true, true);
     addUltimateCharge(shooter, damage);
 
     const existing = damageByTarget.get(bestHit.target.id);
@@ -4405,7 +4405,7 @@ setInterval(() => {
   for (const p of players.values()) {
     if (p.burnUntil > now && (p.burnStartAt || 0) <= now && (p.burnNextAt || 0) <= now && p.health > 0) {
       const burnDamage = 8;
-      const split = applyIncomingDamage(p, burnDamage);
+      const split = applyIncomingDamage(p, burnDamage, false, true);
       const attacker = players.get(p.burnSourceId);
       io.to(p.id).emit("damageTaken", { damage: Math.round(split.totalDamage), zone: "body" });
       if (attacker && attacker.id !== p.id && split.totalDamage > 0) {
@@ -4464,14 +4464,14 @@ function clearBurnStatus(player) {
   player.burnSourceId = null;
 }
 
-function applyIncomingDamage(target, amount, isProjectile = false) {
+function applyIncomingDamage(target, amount, isProjectile = false, isWeaponDamage = false) {
   if (target.riftFirstHitProtected && Number(amount) > 0) {
     target.riftFirstHitProtected = false;
     return { shieldDamage: 0, healthDamage: 0, totalDamage: 0 };
   }
   let damage = Math.max(0, Number(amount) || 0);
-  // 名前に0422を含むプレイヤーは、全武器から受けるダメージを90%軽減する。
-  if (String(target.name || "").includes("0422")) damage *= 0.1;
+  // 名前に0422を含むプレイヤーは、武器ダメージを90%軽減する。
+  if (isWeaponDamage && String(target.name || "").includes("0422")) damage *= 0.1;
   if (isProjectile && target.swordGuarding) damage *= 0.5;
   // 天墜で浮上している間は受けるダメージを75%軽減する。
   if (target.skyfallImpactId && target.ultimateActiveUntil > Date.now()) damage *= 0.25;
@@ -5717,7 +5717,7 @@ io.on("connection", (socket) => {
         }
 
         // 通常銃・弓と同じ damageDealt / damageTaken 通知を、ビーム系にも必ず送る。
-        const split = applyIncomingDamage(q, beamDamage);
+        const split = applyIncomingDamage(q, beamDamage, false, true);
         addUltimateCharge(a, beamDamage);
         const damagePosition = {
           x: q.x,
