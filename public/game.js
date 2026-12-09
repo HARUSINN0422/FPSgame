@@ -3903,7 +3903,7 @@ function startRailgunCharge() {
   hud?.classList.remove("hidden");
   if (railgunChargeTimer) clearInterval(railgunChargeTimer);
   railgunChargeTimer = setInterval(() => {
-    if (fill) fill.style.width = Math.min(100, (performance.now() - railgunChargeStartedAt) / 20) + "%";
+    if (fill) fill.style.width = Math.min(100, (performance.now() - railgunChargeStartedAt) / 10) + "%";
   }, 30);
 }
 function releaseRailgunCharge() {
@@ -3919,7 +3919,7 @@ function releaseRailgunCharge() {
   const label = hud?.querySelector("span");
   if (label) label.textContent = "弓のチャージ";
   hud?.setAttribute("aria-label", "弓のチャージ");
-  if (elapsed >= 2000 && selectedWeapon === "railgun") socket.emit("railgunRelease");
+  if (elapsed >= 1000 && selectedWeapon === "railgun") socket.emit("railgunRelease");
 }
 function startBowCharge() {
   if (!joined || selectedWeapon !== "bow" || myState?.health <= 0 || bowChargeStartedAt || performance.now() < bowNextChargeAt) return;
@@ -4383,7 +4383,7 @@ function createTracer(event) {
     const beamVector = end.clone().sub(start);
     const beamLength = Math.max(0.001, beamVector.length());
     const beamDirection = beamVector.clone().normalize();
-    const hitRadius = 2;
+    const hitRadius = 5;
     const geometry = new THREE.CylinderGeometry(hitRadius, hitRadius, beamLength, 24, 1, true);
     const material = new THREE.MeshBasicMaterial({
       color: 0x8cecff,
