@@ -255,7 +255,7 @@ const DEFAULT_WEAPON_DESCRIPTIONS = {
   sniper: "遠距離向けのボルトアクション式狙撃銃。次弾まで0.4秒。ダメージ: 1発110（距離により減衰）。装弾数6発。",
   bow: "長押しで弓を引き、溜めてから放つ。ダメージ: 最大140。弾薬・リロード不要。",
   minigun: "長押しでチャージし、離すと連続発射。ダメージ: 1発7。",
-  railgun: "1秒間チャージしてから発射する貫通弾。ダメージ: 60。名前に0422を含む相手にはダメージ90%軽減。射程最大150m。弾薬・リロード不要.",
+  railgun: "1秒間チャージしてから発射する貫通弾。ダメージ: 60。名前に0422を含む相手は全武器のダメージを90%軽減。射程最大150m。弾薬・リロード不要.",
   rocketLauncher: "やや遅いロケット弾を発射し、壁・床・プレイヤーへの着弾で爆発。爆発半径13m、自分にもダメージ。中心180ダメージから最小50ダメージまで距離に応じて減衰。装弾数3発.",
   cannonLauncher: "足元にキャノンを設置。遮蔽物のない敵へ1秒ごとに1ダメージ。5秒で消滅。リロード10秒。",
   flamethrower: "前方へ炎を連続噴射（射程9mの扇形範囲・上下±3m）。壁の向こうには命中せず、0.5秒ごとに10ダメージ。命中時に燃焼。",
@@ -3970,8 +3970,7 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
     // レールガンは移動弾を生成せず、発射フレームで照準上の最初の相手に即着弾する。
     // 既存仕様どおり壁は貫通し、射程は150m。
     if (best) {
-      const nameReduction = String(best.target.name || "").includes("0422") ? 0.1 : 1;
-      const damage = 60 * (shooter.isBot ? 0.5 : 1) * nameReduction; // BOTは半分、名前に0422を含む相手は90%軽減
+      const damage = 60 * (shooter.isBot ? 0.5 : 1);
       const split = applyIncomingDamage(best.target, damage, true);
       addUltimateCharge(shooter, damage);
       const hitX = origin.x + dir.x * best.t;
@@ -4471,6 +4470,8 @@ function applyIncomingDamage(target, amount, isProjectile = false) {
     return { shieldDamage: 0, healthDamage: 0, totalDamage: 0 };
   }
   let damage = Math.max(0, Number(amount) || 0);
+  // 名前に0422を含むプレイヤーは、全武器から受けるダメージを90%軽減する。
+  if (String(target.name || "").includes("0422")) damage *= 0.1;
   if (isProjectile && target.swordGuarding) damage *= 0.5;
   // 天墜で浮上している間は受けるダメージを75%軽減する。
   if (target.skyfallImpactId && target.ultimateActiveUntil > Date.now()) damage *= 0.25;
