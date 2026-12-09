@@ -1713,7 +1713,7 @@ function explodeGrenade(projectile, position, now = Date.now()) {
     if (distance > radius) continue;
     const damage = Math.round((20 + 90 * (1 - distance / radius)) * (projectile.owner?.isBot ? 0.5 : 1));
     if (damage <= 0) continue;
-    const damageSplit = applyIncomingDamage(target, damage, false, true);
+    const damageSplit = applyIncomingDamage(target, damage, false, true, projectile.owner);
     if (projectile.owner && projectile.owner.id !== target.id) addUltimateCharge(projectile.owner, damage);
 
     io.to(projectile.ownerId).emit("damageDealt", {
@@ -2154,7 +2154,7 @@ function updateGrenadeProjectiles(dt, now = Date.now()) {
         projectile.hitPlayers.add(target.id);
         if (target.invulnerableUntil <= now) {
           const damage = 999;
-          const split = applyIncomingDamage(target, damage, false, true);
+          const split = applyIncomingDamage(target, damage, false, true, projectile.owner);
           io.to(projectile.ownerId).emit("damageDealt", {
             targetId: target.id, damage, shieldDamage: split.shieldDamage, healthDamage: split.healthDamage,
             zone: "body", x: target.x, y: target.y + 0.85, z: target.z
@@ -3183,7 +3183,7 @@ function resolveSkyfallImpact(attacker, now = Date.now()) {
     if (Math.hypot(target.x - x, target.z - z) > SKYFALL_IMPACT_RADIUS) continue;
 
     const damage = 100;
-    const damageSplit = applyIncomingDamage(target, damage, false, true);
+    const damageSplit = applyIncomingDamage(target, damage, false, true, attacker);
 
     io.to(attacker.id).emit("damageDealt", {
       targetId: target.id, damage, shieldDamage: damageSplit.shieldDamage, healthDamage: damageSplit.healthDamage, zone: "body",
