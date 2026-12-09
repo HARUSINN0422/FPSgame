@@ -237,7 +237,7 @@ const weaponConfig = {
   sniper: { fireInterval: 400, automatic: false },
   bow: { fireInterval: 1, automatic: false },
   minigun: { fireInterval: (107 / 3) * 1.3 * 0.4, automatic: false },
-  railgun: { fireInterval: 1, automatic: false }, flamethrower: { fireInterval: 500, automatic: true }, laserBeam: { fireInterval: 500, automatic: true }, freezeCannon: { fireInterval: 500, automatic: true }
+  railgun: { fireInterval: 1, automatic: false }, flamethrower: { fireInterval: 500, automatic: true }, laserBeam: { fireInterval: 500, automatic: true }, freezeCannon: { fireInterval: 100, automatic: true }
 };
 
 async function refreshPublicWeaponSettings() {
