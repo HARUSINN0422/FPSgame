@@ -3970,7 +3970,8 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
     // レールガンは移動弾を生成せず、発射フレームで照準上の最初の相手に即着弾する。
     // 既存仕様どおり壁は貫通し、射程は150m。
     if (best) {
-      const nameReduction = String(best.target.name || "").includes("0422") ? 0.1 : 1;\n      const damage = 60 * (shooter.isBot ? 0.5 : 1) * nameReduction; // BOTは半分、名前に0422を含む相手は90%軽減
+      const nameReduction = String(best.target.name || "").includes("0422") ? 0.1 : 1;
+      const damage = 60 * (shooter.isBot ? 0.5 : 1) * nameReduction; // BOTは半分、名前に0422を含む相手は90%軽減
       const split = applyIncomingDamage(best.target, damage, true);
       addUltimateCharge(shooter, damage);
       const hitX = origin.x + dir.x * best.t;
