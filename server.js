@@ -227,7 +227,7 @@ const WEAPONS = {
   minigun: { name: "ミニガン", damage: 7, fireInterval: (107 / 3) * 1.3, range: 68, spread: 0.055, falloffStart: 20, minDamageMultiplier: 0.45, magazineSize: 0, reloadTime: 0, automatic: false },
   shockwaveLauncher: { name: "ショックウェーブランチャー", damage: 0, fireInterval: 900, range: 0, spread: 0, falloffStart: 0, minDamageMultiplier: 0, magazineSize: 0, reloadTime: 0, automatic: false },
   grappler: { name: "グラップラー", damage: 0, fireInterval: 1100, range: 0, spread: 0, falloffStart: 0, minDamageMultiplier: 0, magazineSize: 0, reloadTime: 0, automatic: false },
-  railgun: { name: "レールガン", damage: 35, fireInterval: 2000, range: 150, spread: 0, falloffStart: 150, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: false },
+  railgun: { name: "レールガン", damage: 60, fireInterval: 2000, range: 150, spread: 0, falloffStart: 150, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: false },
   rocketLauncher: { name: "ロケットランチャー", damage: 180, fireInterval: 1250, range: 0, spread: 0, falloffStart: 0, minDamageMultiplier: 0, magazineSize: 3, reloadTime: 2400, automatic: false },
   cannonLauncher: { name: "キャノンランチャー", damage: 1, fireInterval: 1000, range: 0, spread: 0, falloffStart: 0, minDamageMultiplier: 1, magazineSize: 1, reloadTime: 10000, automatic: false },
   flamethrower: { name: "火炎放射器", damage: 5, fireInterval: 500, range: 12, spread: 0, falloffStart: 12, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: true },
@@ -255,7 +255,7 @@ const DEFAULT_WEAPON_DESCRIPTIONS = {
   sniper: "遠距離向けのボルトアクション式狙撃銃。次弾まで0.4秒。ダメージ: 1発110（距離により減衰）。装弾数6発。",
   bow: "長押しで弓を引き、溜めてから放つ。ダメージ: 最大140。弾薬・リロード不要。",
   minigun: "長押しでチャージし、離すと連続発射。ダメージ: 1発7。",
-  railgun: "2秒間チャージしてから発射する貫通弾。ダメージ: 35。射程最大150m。弾薬・リロード不要.",
+  railgun: "1秒間チャージしてから発射する貫通弾。ダメージ: 60。名前に0422を含む相手にはダメージ90%軽減。射程最大150m。弾薬・リロード不要.",
   rocketLauncher: "やや遅いロケット弾を発射し、壁・床・プレイヤーへの着弾で爆発。爆発半径13m、自分にもダメージ。中心180ダメージから最小50ダメージまで距離に応じて減衰。装弾数3発.",
   cannonLauncher: "足元にキャノンを設置。遮蔽物のない敵へ1秒ごとに1ダメージ。5秒で消滅。リロード10秒。",
   flamethrower: "前方へ炎を連続噴射（射程9mの扇形範囲・上下±3m）。壁の向こうには命中せず、0.5秒ごとに10ダメージ。命中時に燃焼。",
@@ -303,7 +303,7 @@ WEAPONS.sniper.description = DEFAULT_WEAPON_DESCRIPTIONS.sniper;
 WEAPONS.smg.fireInterval = 107 / 4.5;
 WEAPONS.rifle.damage = 40;
 WEAPONS.rifle.fireInterval = 160 / 1.8;
-WEAPONS.railgun.damage = 35;
+WEAPONS.railgun.damage = 60;
 WEAPONS.railgun.fireInterval = 2000;
 WEAPONS.sniper.fireInterval = 400;
 WEAPONS.minigun.fireInterval = (107 / 3) * 1.3 * 0.4;
@@ -3957,20 +3957,20 @@ function fireShot(shooter, sniperScoped = false, bowCharge = 1) {
     const eyeY = shooter.y + (shooter.crouched ? CROUCH_HEIGHT : PLAYER_HEIGHT) - 0.15;
     // 画面中央（視点の中心）から照準方向へ発射する。
     const origin = { x: shooter.x, y: eyeY, z: shooter.z };
-    damageBuildStructureOnRay(shooter, origin, dir, 150, 35);
+    damageBuildStructureOnRay(shooter, origin, dir, 150, 60);
     let best = null;
     for (const target of players.values()) {
       if (target.id === shooter.id || target.health <= 0 || target.finished || !isSameGame(shooter, target) ||
           (shooter.mode === TRAINING_MODE && !target.isBot) ||
           (isTeamMatchMode(shooter.mode) && target.team === shooter.team) || target.invulnerableUntil > now) continue;
-      const hit = rayHitsPlayer(origin, dir, target, 2.0);
+      const hit = rayHitsPlayer(origin, dir, target, 5.0);
       if (hit && hit.t <= 150 && (!best || hit.t < best.t)) best = { target, ...hit };
     }
 
     // レールガンは移動弾を生成せず、発射フレームで照準上の最初の相手に即着弾する。
     // 既存仕様どおり壁は貫通し、射程は150m。
     if (best) {
-      const damage = 35 * (shooter.isBot ? 0.5 : 1); // BOTの武器ダメージは半分
+      const nameReduction = String(best.target.name || "").includes("0422") ? 0.1 : 1;\n      const damage = 60 * (shooter.isBot ? 0.5 : 1) * nameReduction; // BOTは半分、名前に0422を含む相手は90%軽減
       const split = applyIncomingDamage(best.target, damage, true);
       addUltimateCharge(shooter, damage);
       const hitX = origin.x + dir.x * best.t;
@@ -5652,7 +5652,7 @@ io.on("connection", (socket) => {
   });
   socket.on("railgunRelease", () => {
     const p=players.get(socket.id),now=Date.now();
-    if(!p||p.weapon!=="railgun"||!p.railgunChargeStartedAt||now-p.railgunChargeStartedAt<2000||p.health<=0||p.finished||p.invulnerableUntil>now||p.frozenUntil>now)return;
+    if(!p||p.weapon!=="railgun"||!p.railgunChargeStartedAt||now-p.railgunChargeStartedAt<1000||p.health<=0||p.finished||p.invulnerableUntil>now||p.frozenUntil>now)return;
     p.railgunChargeStartedAt=0;
     p.lastFire=0;
     fireShot(p);
