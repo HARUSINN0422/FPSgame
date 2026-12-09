@@ -232,7 +232,7 @@ const WEAPONS = {
   cannonLauncher: { name: "キャノンランチャー", damage: 1, fireInterval: 1000, range: 0, spread: 0, falloffStart: 0, minDamageMultiplier: 1, magazineSize: 1, reloadTime: 10000, automatic: false },
   flamethrower: { name: "火炎放射器", damage: 5, fireInterval: 500, range: 12, spread: 0, falloffStart: 12, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: true },
   laserBeam: { name: "レーザービーム", damage: 4, fireInterval: 500, range: 100, spread: 0, falloffStart: 100, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: true },
-  freezeCannon: { name: "フリーズキャノン", damage: 4, fireInterval: 500, range: 14, spread: 0, falloffStart: 14, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: true }
+  freezeCannon: { name: "フリーズキャノン", damage: 4, fireInterval: 100, range: 14, spread: 0, falloffStart: 14, minDamageMultiplier: 1, magazineSize: 0, reloadTime: 0, automatic: true }
 };
 
 const WEAPON_LABELS = {
@@ -260,7 +260,7 @@ const DEFAULT_WEAPON_DESCRIPTIONS = {
   cannonLauncher: "足元にキャノンを設置。遮蔽物のない敵へ1秒ごとに1ダメージ。5秒で消滅。リロード10秒。",
   flamethrower: "前方へ炎を連続噴射（射程9mの扇形範囲・上下±3m）。壁の向こうには命中せず、0.5秒ごとに10ダメージ。命中時に燃焼。",
   laserBeam: "長押しでレーザーを連続照射。同じ相手への連続命中で威力上昇。ダメージ: 1回4から最大128。",
-  freezeCannon: "前方へ冷気を連続噴射（射程5.25mの扇形範囲・上下±3m）。壁の向こうには命中せず、0.5秒ごとに4ダメージ。命中を重ねると凍結."
+  freezeCannon: "前方へ冷気を連続噴射（射程5.25mの扇形範囲・上下±3m）。壁の向こうには命中せず、0.1秒ごとに4ダメージ。命中を重ねると凍結."
 };
 const WEAPON_CONFIG_FILE = path.join(__dirname, "data", "weapons.json");
 for (const [id, weapon] of Object.entries(WEAPONS)) {
@@ -357,7 +357,7 @@ WEAPONS.shotgun.description = "単発 / 8発の散弾（1発25ダメージ・全
 WEAPONS.flamethrower.damage = 10;
 WEAPONS.flamethrower.fireInterval = 500;
 WEAPONS.flamethrower.range = 9;
-WEAPONS.freezeCannon.fireInterval = 500;
+WEAPONS.freezeCannon.fireInterval = 100;
 WEAPONS.freezeCannon.range = 5.25;
 WEAPONS.flamethrower.description = "長押しで連続噴射 / 射程9mの扇形範囲・上下±3m / 壁の向こうには命中しない / 0.5秒ごとに10ダメージ / 炎から離れた後も、炎に触れていた時間と同じ長さだけ燃焼（125msごとに8ダメージ） / 弾薬・リロード不要";
 
@@ -5711,9 +5711,9 @@ io.on("connection", (socket) => {
           q.burnSourceId = a.id;
         } else {
           beamDamage = 4;
-          q.freezeChance = Math.min(100, (q.freezeChance || 0) + 2.5);
+          q.freezeChance = Math.min(100, (q.freezeChance || 0) + 0.5);
           q.freezeLastHitAt = t;
-          q.freezeDecayAt = t + 500;
+          q.freezeDecayAt = t + 100;
           if (Math.random() * 100 < q.freezeChance) q.frozenUntil = t + 3000;
         }
 
@@ -5761,9 +5761,9 @@ io.on("connection", (socket) => {
         }
         a.beamLastHitAt.set(q.id, t);
       }
-      for(const q of players.values()){if(!seen.has(q.id)){if(a.weapon==="freezeCannon")q.freezeChance=Math.max(0,(q.freezeChance||0)-2.5);if(a.weapon==="laserBeam")q.laserStreak=0;}}
+      for(const q of players.values()){if(!seen.has(q.id)){if(a.weapon==="freezeCannon")q.freezeChance=Math.max(0,(q.freezeChance||0)-0.5);if(a.weapon==="laserBeam")q.laserStreak=0;}}
       broadcastPlayers();
-    }; if(p.weapon==="laserBeam") beamTick(); p.beamTimer=setInterval(beamTick,500);p.beamTimer.unref?.();
+    }; if(p.weapon==="laserBeam") beamTick(); p.beamTimer=setInterval(beamTick,p.weapon==="freezeCannon"?100:500);p.beamTimer.unref?.();
   });
   socket.on("beamStop",()=>{const p=players.get(socket.id);if(p?.beamTimer)clearInterval(p.beamTimer);if(p){broadcastGameEvent(p,"weaponBeam",{id:p.id,weapon:p.weapon,active:false,x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch});p.beamTimer=null;p.beamLastHitAt=null;}});
   socket.on("bowChargeStart", () => {
