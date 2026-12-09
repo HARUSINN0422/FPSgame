@@ -5083,8 +5083,13 @@ socket.on("smokeState", ({ projectiles = [], clouds = [] } = {}) => {
 });
 
 socket.on("damageDealt", (event) => {
-  const dealtDamage = Math.max(0, Number(event.damage) || 0);
-  if (dealtDamage > 0) addDamageNumber(dealtDamage, event.zone, event.x, event.y, event.z, "health");
+  // シールドと体力に実際に与えたダメージの合計を表示する。
+  const hasDamageSplit = Number.isFinite(Number(event.shieldDamage)) &&
+    Number.isFinite(Number(event.healthDamage));
+  const dealtDamage = Math.max(0, hasDamageSplit
+    ? Number(event.shieldDamage) + Number(event.healthDamage)
+    : Number(event.damage) || 0);
+  if (dealtDamage > 0) addDamageNumber(Math.round(dealtDamage), event.zone, event.x, event.y, event.z, "health");
 });
 
 socket.on("damageTaken", () => {
